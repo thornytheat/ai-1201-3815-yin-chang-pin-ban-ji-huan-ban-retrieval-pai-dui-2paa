@@ -103,6 +103,24 @@ def create_app(database=None):
                 desk: Desk = Depends(get_desk)):
         return desk.handover(identity, scope, data, principal)
 
+    @api.post('/lineup-forme')
+    def lineup(data: dict, principal: Principal = Depends(current_principal), desk: Desk = Depends(get_desk)):
+        subject = data.get('subject', principal.subject)
+        if not principal.operator and subject != principal.subject:
+            raise HTTPException(403, 'subject_mismatch')
+        actor = Principal(subject, principal.groups, principal.operator)
+        return desk.lineup(dict(data, subject=subject), actor)
+
+    @api.post('/receipts/{identity}/lineup-plate')
+    def lineup_confirm(identity: str, scope: str, principal: Principal = Depends(current_principal),
+                       desk: Desk = Depends(get_desk)):
+        return desk.lineup_handover(identity, scope, principal)
+
+    @api.get('/receipts/{identity}/lineup')
+    def lineup_read(identity: str, scope: str, principal: Principal = Depends(current_principal),
+                    desk: Desk = Depends(get_desk)):
+        return desk.lineup_status(identity, scope, principal)
+
     instance.include_router(api)
     return instance
 

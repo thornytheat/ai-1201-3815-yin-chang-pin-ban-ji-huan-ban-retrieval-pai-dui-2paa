@@ -9,6 +9,8 @@ from .plate_features.service import recall_channel_receipt, retrieve
 from .press_constraints.service import duty_review, evaluate
 from .forme_dispatch.contracts import Principal
 from .forme_dispatch.service import approval_deadline, choose, decision_envelope, review_offer, verify_handover
+from .press_lineup.contracts import parse_lineup
+from .press_lineup.service import plan
 from .press_queue_book import service as journal
 
 
@@ -93,6 +95,44 @@ class Desk:
         with self.editions.connection(write=True) as con:
             view = self.editions.view(con, moment, scope)
             return journal.register_handover(con, ticket, payload['choice'], scope, view, principal, moment)
+
+    def lineup(self, payload, principal):
+        batch = parse_lineup(payload, REQUEST_FIELDS)
+        if batch.subject != principal.subject:
+            raise InputProblem('subject_mismatch', 'subject')
+        if 'at' in payload and not principal.operator:
+            raise InputProblem('clock_override_requires_operator', 'at')
+        with self.editions.connection(write=True) as con:
+            view = self.editions.view(con, batch.at, batch.scope)
+            identity, prior = journal.check_replay(con, batch, principal, view, payload)
+            if prior is not None:
+                return prior
+            busy = journal.signed_windows(con, batch.scope)
+            decision = plan(view, batch, principal.groups, busy)
+            return journal.file_receipt(con, decision, batch, principal, view, payload, identity)
+
+    def lineup_handover(self, ticket, scope, principal, *, clock=None):
+        key(scope, 'pressroom')
+        key(ticket, 'receipt')
+        if not principal.operator and principal.subject == 'public':
+            raise InputProblem('authenticated_handover_required', 'subject')
+        moment = clock or datetime.now(timezone.utc)
+        with self.editions.connection(write=True) as con:
+            view = self.editions.view(con, moment, scope)
+            return journal.register_lineup_handover(con, ticket, scope, view, principal, moment)
+
+    def lineup_status(self, ticket, scope, principal, *, clock=None):
+        key(scope, 'pressroom')
+        key(ticket, 'receipt')
+        with self.editions.connection() as con:
+            moment = clock or datetime.now(timezone.utc)
+            view = self.editions.view(con, moment, scope)
+            saved = journal.open_receipt(con, ticket, principal, view)
+            if saved is None or saved['pressroom'] != scope or journal.potential_expiry(saved, moment):
+                raise InputProblem('unknown_or_invalidated_receipt', 'receipt')
+            if 'lineup' not in saved:
+                raise InputProblem('not_a_lineup_receipt', 'receipt')
+            return journal.lineup_status(con, saved, view)
 
 
 

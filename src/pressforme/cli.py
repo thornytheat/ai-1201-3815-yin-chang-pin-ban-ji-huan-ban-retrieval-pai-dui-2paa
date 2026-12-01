@@ -59,6 +59,21 @@ def arguments():
     accept.add_argument('--scope', required=True)
     accept.add_argument('--subject', required=True)
     accept.add_argument('--groups', default='')
+
+    lineup = sub.add_parser('lineup-forme', help='联排多张换版单，生成可整批签收的联排回执')
+    lineup.add_argument('--from', dest='input', required=True)
+    lineup.add_argument('--groups', default='', help='本地操作者声明经过核验的用户组')
+    lineup.add_argument('--subject')
+    sign = sub.add_parser('lineup-plate', help='整批签收联排回执（全部单同时生效）')
+    sign.add_argument('--ticket', required=True)
+    sign.add_argument('--scope', required=True)
+    sign.add_argument('--subject', required=True)
+    sign.add_argument('--groups', default='')
+    status = sub.add_parser('lineup-status', help='查看联排回执每张单的签收状态和开机机台')
+    status.add_argument('--ticket', required=True)
+    status.add_argument('--scope', required=True)
+    status.add_argument('--subject', required=True)
+    status.add_argument('--groups', default='')
     return parser
 
 
@@ -90,6 +105,15 @@ def execute(args):
 
     if op == 'queue-plate':
         return desk.handover(args.ticket, args.scope, {'choice':args.choice}, subject_for(args))
+    if op == 'lineup-forme':
+        raw = document(args.input)
+        if not isinstance(raw, dict):
+            raise InputProblem('expected_object', 'request')
+        return desk.lineup(raw, subject_for(args, raw))
+    if op == 'lineup-plate':
+        return desk.lineup_handover(args.ticket, args.scope, subject_for(args))
+    if op == 'lineup-status':
+        return desk.lineup_status(args.ticket, args.scope, subject_for(args))
     raise ValueError(f'unknown operation {op}')
 
 

@@ -24,6 +24,16 @@ docker compose exec -T app pressforme publish --from sample_data/press-change-no
 docker compose exec -T app pressforme switch --generation 1 --cursor 2
 ```
 
+联排两张换版单（一张急单）并整批签收：
+
+```sh
+docker compose exec -T app pressforme lineup-forme --from sample_data/press-lineup-request.json --groups press-desk
+docker compose exec -T app pressforme lineup-plate --ticket <回执号> --scope north-plate-room --subject preview-operator --groups press-desk
+docker compose exec -T app pressforme lineup-status --ticket <回执号> --scope north-plate-room --subject preview-operator --groups press-desk
+```
+
+急单先占等待最短的机台；开机时段重叠的单不会同机，赶不上单上最晚开机时间的机台不进该单候选；越过交班时点的单在回执里标记 `past_handover`。整批签收原子生效：中断恢复后两张单要么都已签收、要么都还待排；与其它回执撞机台时段的签收返回冲突。
+
 `publish` 接受 `--from -` 读取标准输入。退出码 2 表示业务字段无法验证，3 表示游标或幂等标记冲突，4 表示输入文件或状态库不可用。JSON 回执的主列表为 `forme_dispatch_queue`。在已有数据的库中发布时，应先读取 `status` 并更新变更单里的 `expected_cursor`。
 
 本地 Python 3.12 也可直接运行 `pip install -r requirements.txt`、`pip install --no-deps -e .`、`pressforme seed` 和 `pressforme demo`。默认数据库路径 `state/pressforme.sqlite`，可用环境变量 `APP_DB` 或 CLI `--db` 指定。

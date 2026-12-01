@@ -1,0 +1,35 @@
+{
+  "subject": "preview-operator",
+  "pressroom": "north-plate-room",
+  "at": "2030-06-05T14:00:00Z",
+  "request_id": "night-lineup-preview",
+  "shift_handover": "2030-06-05T15:30:00Z",
+  "orders": [
+    {
+      "order_id": "rush-cover",
+      "urgent": true,
+      "text": "ＤＥＭＹ",
+      "facts": {
+        "stock_width": 460,
+        "grain": "long-grain",
+        "colors": 4,
+        "wait_limit": 45
+      },
+      "occupy_minutes": 60,
+      "latest_start": "2030-06-05T15:00:00Z"
+    },
+    {
+      "order_id": "standard-insert",
+      "urgent": false,
+      "text": "ＤＥＭＹ",
+      "facts": {
+        "stock_width": 460,
+        "grain": "long-grain",
+        "colors": 4,
+        "wait_limit": 45
+      },
+      "occupy_minutes": 90,
+      "latest_start": "2030-06-05T16:30:00Z"
+    }
+  ]
+}

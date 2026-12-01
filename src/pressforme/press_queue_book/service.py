@@ -20,6 +20,7 @@ def setup(con):
     con.executescript(LOG_DDL)
     con.executescript(OPERATIONS_DDL)
     con.executescript(FOLLOWUP_DDL)
+    con.executescript(LINEUP_DDL)
 
 
 
@@ -98,7 +99,7 @@ def operational_evidence(item):
 
 
 def store_duty_projection(con, ticket, outcome):
-    for position, choice in enumerate(outcome['forme_dispatch_queue'], start=1):
+    for position, choice in enumerate(outcome.get('forme_dispatch_queue', ()), start=1):
         detail = operational_evidence(choice)
         con.execute(
             'INSERT INTO press_duty_projection VALUES (?,?,?,?,?,?,?,?,?)',
@@ -168,9 +169,88 @@ def handover_history(con, principal, scope, cursor):
     return [dict(row) | {'plate_preparation':json.loads(row['plate_preparation'])} for row in values]
 
 
+LINEUP_DDL = """
+CREATE TABLE IF NOT EXISTS press_lineup_acceptance (
+    origin TEXT NOT NULL REFERENCES press_receipts(ticket) ON DELETE CASCADE,
+    order_id TEXT NOT NULL, press_choice TEXT NOT NULL,
+    window_start TEXT NOT NULL, window_end TEXT NOT NULL,
+    operator_subject TEXT NOT NULL, checked_at TEXT NOT NULL,
+    PRIMARY KEY(origin, order_id)
+);
+CREATE INDEX IF NOT EXISTS press_lineup_machine_window
+    ON press_lineup_acceptance(press_choice, window_start, window_end);
+"""
+
+
+def signed_windows(con, scope):
+    busy = {}
+    for row in con.execute('''SELECT a.press_choice, a.window_start, a.window_end
+                              FROM press_lineup_acceptance a
+                              JOIN press_receipts r ON r.ticket=a.origin
+                              WHERE r.scope=?''', (scope,)):
+        busy.setdefault(row['press_choice'], []).append((row['window_start'], row['window_end']))
+    return busy
+
+
+def register_lineup_handover(con, receipt, scope, view, principal, moment):
+    source = open_receipt(con, receipt, principal, view)
+    if source is None or source['pressroom'] != scope:
+        raise InputProblem('unknown_or_invalidated_receipt', 'receipt')
+    if 'lineup' not in source:
+        raise InputProblem('not_a_lineup_receipt', 'receipt')
+    if source.get('action') != 'dispatch-press-lineup':
+        raise InputProblem('lineup_not_ready_for_signoff', 'receipt')
+    deadline = source.get('decision_window', {}).get('earliest_recheck_at')
+    if deadline is not None and not source['as_of'] <= moment.isoformat() < deadline:
+        raise InputProblem('handover_outside_current_proof_window', 'receipt')
+    slots = [slot for slot in source['lineup'] if slot.get('press_choice')]
+    for slot in slots:
+        if slot['press_choice'] in view.masked:
+            raise ShiftConflict('press_choice_on_operational_hold', head=view.cursor)
+        clash = con.execute('''SELECT 1 FROM press_lineup_acceptance a
+                               JOIN press_receipts r ON r.ticket=a.origin
+                               WHERE r.scope=? AND a.origin<>? AND a.press_choice=?
+                               AND a.window_start < ? AND a.window_end > ? LIMIT 1''',
+                            (scope, receipt, slot['press_choice'], slot['end'], slot['start'])).fetchone()
+        if clash is not None:
+            raise ShiftConflict('lineup_window_conflict', head=view.cursor)
+    changed = False
+    for slot in slots:
+        status = con.execute('INSERT OR IGNORE INTO press_lineup_acceptance VALUES (?,?,?,?,?,?,?)',
+                             (receipt, slot['order_id'], slot['press_choice'], slot['start'], slot['end'],
+                              principal.subject, moment.isoformat()))
+        changed = changed or status.rowcount == 1
+    recorded = con.execute('SELECT * FROM press_lineup_acceptance WHERE origin=? ORDER BY order_id',
+                           (receipt,)).fetchall()
+    return {'receipt': receipt, 'action': 'lineup-plate', 'label': '联排换版整批签收',
+            'signed': True, 'changed': changed,
+            'first_checked_at': min(row['checked_at'] for row in recorded),
+            'orders': [{'order_id': row['order_id'], 'press_choice': row['press_choice'],
+                        'start': row['window_start'], 'end': row['window_end']} for row in recorded],
+            'cursor': view.cursor}
+
+
+def lineup_status(con, saved, view):
+    accepted = {row['order_id']: row for row in
+                con.execute('SELECT * FROM press_lineup_acceptance WHERE origin=?', (saved['receipt'],))}
+    orders = []
+    for slot in saved['lineup']:
+        row = accepted.get(slot['order_id'])
+        orders.append({'order_id': slot['order_id'], 'urgent': slot['urgent'],
+                       'press_choice': slot.get('press_choice'), 'start': slot.get('start'),
+                       'end': slot.get('end'), 'signed': row is not None,
+                       'checked_at': row['checked_at'] if row else None})
+    signed = sum(1 for order in orders if order['signed'])
+    return {'receipt': saved['receipt'], 'action': saved['action'],
+            'signed': bool(orders) and signed == len(orders), 'pending': signed == 0,
+            'orders': orders, 'cursor': view.cursor}
+
+
 
 def safety_changed(result, view):
-    return any(choice['id'] in view.masked for choice in result.get('forme_dispatch_queue', ()))
+    presses = [choice['id'] for choice in result.get('forme_dispatch_queue', ())]
+    presses += [slot['press_choice'] for slot in result.get('lineup', ()) if slot.get('press_choice')]
+    return any(press in view.masked for press in presses)
 
 
 def potential_expiry(result, at):
