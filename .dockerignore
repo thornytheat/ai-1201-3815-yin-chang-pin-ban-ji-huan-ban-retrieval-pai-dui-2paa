@@ -1,0 +1,8 @@
+__pycache__
+.pytest_cache
+.env
+state/
+*.sqlite*
+.venv
+*.egg-info
+.git

@@ -1,0 +1,14 @@
+{
+  "text": "ＤＥＭＹ",
+  "subject": "preview-operator",
+  "pressroom": "north-plate-room",
+  "at": "2030-06-05T14:00:00Z",
+  "facts": {
+    "stock_width": 460,
+    "grain": "long-grain",
+    "colors": 4,
+    "wait_limit": 45
+  },
+  "limit": 3,
+  "request_id": "desk-preview"
+}

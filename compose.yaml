@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-18214}:8000"
+    environment:
+      APP_OPERATOR_TOKEN: ${APP_OPERATOR_TOKEN:-}
+      APP_OPERATOR_GROUPS: ${APP_OPERATOR_GROUPS:-}
+      APP_READERS_JSON: ${APP_READERS_JSON:-}
+    volumes:
+      - desk-state:/var/lib/desk
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200"]
+      interval: 2s
+      timeout: 3s
+      retries: 12
+volumes:
+  desk-state:

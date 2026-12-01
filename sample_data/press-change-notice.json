@@ -1,0 +1,30 @@
+{
+  "publication": "press-stop-notice",
+  "expected_cursor": 1,
+  "changes": [
+    {
+      "id": "press-counter",
+      "kind": "signal",
+      "op": "put",
+      "body": {
+        "scope": "north-plate-room",
+        "target": "press-001",
+        "attributes": {
+          "schema": 99,
+          "observed_at": "2030-06-05T14:00:00Z",
+          "available_at": "2030-06-05T14:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "press-incomplete",
+      "kind": "press",
+      "op": "put",
+      "body": {
+        "scope": "north-plate-room",
+        "label": "",
+        "attributes": {}
+      }
+    }
+  ]
+}

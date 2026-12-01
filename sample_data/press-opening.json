@@ -1,0 +1,176 @@
+{
+  "publication": "press-opening-sheet",
+  "expected_cursor": 0,
+  "changes": [
+    {
+      "id": "press-001",
+      "kind": "press",
+      "op": "put",
+      "body": {
+        "label": "Demy imposition press B12",
+        "text": "Imposition plate desk for legacy demy-format short runs",
+        "scope": "north-plate-room",
+        "attributes": {
+          "min_width": 440,
+          "max_width": 530,
+          "grain_directions": [
+            "long-grain"
+          ],
+          "color_towers": 6,
+          "reserved_wait": 28
+        },
+        "terms": [
+          "imposition"
+        ]
+      }
+    },
+    {
+      "id": "press-004",
+      "kind": "press",
+      "op": "put",
+      "body": {
+        "label": "Demy imposition press B12 / exception",
+        "text": "Imposition plate desk for legacy demy-format short runs",
+        "scope": "north-plate-room",
+        "attributes": {
+          "min_width": 440,
+          "max_width": 530,
+          "grain_directions": [
+            "long-grain"
+          ],
+          "color_towers": 2,
+          "reserved_wait": 28
+        },
+        "terms": [
+          "imposition"
+        ]
+      }
+    },
+    {
+      "id": "press-010",
+      "kind": "press",
+      "op": "put",
+      "body": {
+        "label": "Demy imposition press B12 / affiliate only",
+        "text": "Imposition plate desk for legacy demy-format short runs",
+        "scope": "north-plate-room",
+        "attributes": {
+          "min_width": 440,
+          "max_width": 530,
+          "grain_directions": [
+            "long-grain"
+          ],
+          "color_towers": 6,
+          "reserved_wait": 28
+        },
+        "groups": [
+          "regional-supervisor"
+        ]
+      }
+    },
+    {
+      "id": "press-018",
+      "kind": "press",
+      "op": "put",
+      "body": {
+        "label": "Demy imposition press B12 / next schedule",
+        "text": "Imposition plate desk for legacy demy-format short runs",
+        "scope": "north-plate-room",
+        "attributes": {
+          "min_width": 440,
+          "max_width": 530,
+          "grain_directions": [
+            "long-grain"
+          ],
+          "color_towers": 6,
+          "reserved_wait": 28
+        },
+        "valid_from": "2030-06-07T09:00:00Z"
+      }
+    },
+    {
+      "id": "press-025",
+      "kind": "press",
+      "op": "put",
+      "body": {
+        "label": "Demy imposition press B12 / previous schedule",
+        "text": "Imposition plate desk for legacy demy-format short runs",
+        "scope": "north-plate-room",
+        "attributes": {
+          "min_width": 440,
+          "max_width": 530,
+          "grain_directions": [
+            "long-grain"
+          ],
+          "color_towers": 6,
+          "reserved_wait": 28
+        },
+        "valid_until": "2030-06-05T13:58:00Z"
+      }
+    },
+    {
+      "id": "press-031",
+      "kind": "press",
+      "op": "put",
+      "body": {
+        "label": "Demy imposition press B12 / neighboring region",
+        "text": "Imposition plate desk for legacy demy-format short runs",
+        "scope": "separate-branch",
+        "attributes": {
+          "min_width": 440,
+          "max_width": 530,
+          "grain_directions": [
+            "long-grain"
+          ],
+          "color_towers": 6,
+          "reserved_wait": 28
+        }
+      }
+    },
+    {
+      "id": "press-terms",
+      "kind": "alias",
+      "op": "put",
+      "body": {
+        "scope": "north-plate-room",
+        "target": "press-001",
+        "terms": [
+          "ＤＥＭＹ",
+          "regional designation"
+        ]
+      }
+    },
+    {
+      "id": "press-legacy",
+      "kind": "signal",
+      "op": "put",
+      "body": {
+        "scope": "north-plate-room",
+        "target": "press-001",
+        "attributes": {
+          "waiting_plates": 4,
+          "seconds_per_plate": 90,
+          "schema": 1,
+          "observed_at": "2030-06-05T13:58:00Z",
+          "available_at": "2030-06-05T14:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "press-future",
+      "kind": "signal",
+      "op": "put",
+      "body": {
+        "scope": "north-plate-room",
+        "target": "press-001",
+        "attributes": {
+          "queue_min": 8,
+          "wash_min": 3,
+          "schema": 2,
+          "observed_at": "2030-06-05T14:00:00Z",
+          "available_at": "2030-06-05T14:20:00Z"
+        }
+      }
+    }
+  ]
+}
